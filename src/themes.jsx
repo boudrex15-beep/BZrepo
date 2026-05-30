@@ -163,21 +163,24 @@ const cleanTint = (variant) => ({
   text:   ['#f0caa8', '#ead6c0'], exit:   ['#ecd49a', '#e6d9bd'],
 })[variant] || ['#e8e3d6', '#efebde'];
 
-function CleanShell({ children, variant, showChrome = true, currentStep, totalSteps = 4 }) {
+function CleanShell({ children, variant, showChrome = true, scene }) {
   const [a, b] = cleanTint(variant);
+  // Use real scene context if available, fall back to defaults
+  const currentStep = scene?._sceneIndex != null ? scene._sceneIndex + 1 : 1;
+  const totalSteps  = scene?._totalScenes  != null ? scene._totalScenes  : 1;
   return (
     <div style={{ position: 'absolute', inset: 0, background: '#fff', color: '#111' }}>
       <div style={{ position: 'absolute', width: 360, height: 360, left: '50%', top: '50%', transform: 'translate(-78%, -68%)', background: `radial-gradient(circle, ${a}, transparent 65%)`, filter: 'blur(40px)', borderRadius: '50%', mixBlendMode: 'multiply', opacity: 0.55, pointerEvents: 'none' }}/>
       <div style={{ position: 'absolute', width: 320, height: 320, left: '50%', top: '50%', transform: 'translate(-22%, -32%)', background: `radial-gradient(circle, ${b}, transparent 65%)`, filter: 'blur(40px)', borderRadius: '50%', mixBlendMode: 'multiply', opacity: 0.55, pointerEvents: 'none' }}/>
       <PreviewStatus darkText/>
-      {showChrome && (
+      {showChrome && totalSteps > 1 && (
         <div style={{ position: 'absolute', top: 56, left: 22, right: 22 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ width: 28, height: 28, borderRadius: 100, color: '#57544c', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <svg width="12" height="12" viewBox="0 0 14 14"><path d="M 9 2.5 L 4 7 L 9 11.5" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>
             </div>
             <div style={{ fontFamily: 'DM Mono', fontSize: 10, color: '#918d83', letterSpacing: '0.08em' }}>
-              <span style={{ color: '#111' }}>{String(currentStep || 1).padStart(2, '0')}</span> / {String(totalSteps).padStart(2, '0')}
+              <span style={{ color: '#111' }}>{String(currentStep).padStart(2, '0')}</span> / {String(totalSteps).padStart(2, '0')}
             </div>
             <div style={{ width: 28 }}/>
           </div>
@@ -190,7 +193,7 @@ function CleanShell({ children, variant, showChrome = true, currentStep, totalSt
           </div>
         </div>
       )}
-      <div style={{ position: 'absolute', top: showChrome ? 110 : 56, left: 22, right: 22, bottom: 22, display: 'flex', flexDirection: 'column' }}>
+      <div style={{ position: 'absolute', top: showChrome && totalSteps > 1 ? 110 : 56, left: 22, right: 22, bottom: 22, display: 'flex', flexDirection: 'column' }}>
         {children}
       </div>
     </div>
@@ -218,11 +221,6 @@ const CleanV2Theme = {
       <div style={{ fontFamily: 'Inter Tight', fontWeight: 700, fontSize: 40, letterSpacing: '-0.03em', lineHeight: 0.98 }}>{scene.content.title || 'Untitled cover'}</div>
       <div style={{ marginTop: 16, fontSize: 14, lineHeight: 1.5, color: '#57544c' }}>{scene.content.body || 'A short anonymous check-in. No wrong answers.'}</div>
       <div style={{ flex: 1 }}/>
-      <div style={{ marginBottom: 14, padding: '8px 12px', background: '#fff', border: '1px solid #e8e3d6', borderRadius: 12, display: 'flex', alignItems: 'center', gap: 10 }}>
-        <div style={{ width: 6, height: 6, borderRadius: 100, background: '#2f8d5b' }}/>
-        <div style={{ fontFamily: 'DM Mono', fontSize: 10, color: '#57544c', letterSpacing: '0.06em', textTransform: 'uppercase' }}>LIVE</div>
-        <div style={{ flex: 1, fontSize: 12, color: '#57544c' }}>· just answered in <b style={{ color: '#111' }}>Lisbon, PT</b></div>
-      </div>
       <div style={{ width: '100%', padding: '15px 20px', borderRadius: 100, background: '#111', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontWeight: 600, fontSize: 14.5 }}>
         <span>Begin check-in</span>
         <span style={{ width: 26, height: 26, borderRadius: 100, background: '#fff', color: '#111', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>→</span>
@@ -230,7 +228,7 @@ const CleanV2Theme = {
     </CleanShell>
   ),
   mcq: (scene) => (
-    <CleanShell variant="mcq" currentStep={1}>
+    <CleanShell variant="mcq" scene={scene}>
       <CleanEyebrow>{scene.content.eyebrow || 'Question 1 · pick one'}</CleanEyebrow>
       <div style={{ marginTop: 12, fontFamily: 'Inter Tight', fontWeight: 700, fontSize: 24, letterSpacing: '-0.02em', lineHeight: 1.08 }}>{scene.content.title || 'Untitled question'}</div>
       <div style={{ marginTop: 16, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
@@ -255,7 +253,7 @@ const CleanV2Theme = {
     </CleanShell>
   ),
   yn: (scene) => (
-    <CleanShell variant="yn" currentStep={3}>
+    <CleanShell variant="yn" scene={scene}>
       <CleanEyebrow>{scene.content.eyebrow || 'Question 3 · yes or no'}</CleanEyebrow>
       <div style={{ marginTop: 12, fontFamily: 'Inter Tight', fontWeight: 700, fontSize: 26, letterSpacing: '-0.025em', lineHeight: 1.05 }}>{scene.content.title || 'Yes / No question?'}</div>
       {scene.content.body && <div style={{ marginTop: 10, fontSize: 13, color: '#57544c', lineHeight: 1.45 }}>{scene.content.body}</div>}
@@ -274,7 +272,7 @@ const CleanV2Theme = {
     const v = 7;
     const dist = [0.18, 0.28, 0.45, 0.62, 0.78, 0.95, 0.85, 0.7, 0.5, 0.32];
     return (
-      <CleanShell variant="rating" currentStep={2}>
+      <CleanShell variant="rating" scene={scene}>
         <CleanEyebrow>{scene.content.eyebrow || 'Question 2 · scale of 1 — 10'}</CleanEyebrow>
         <div style={{ marginTop: 12, fontFamily: 'Inter Tight', fontWeight: 700, fontSize: 24, letterSpacing: '-0.02em', lineHeight: 1.08 }}>{scene.content.title || 'Rating question?'}</div>
         <div style={{ flex: 0.4 }}/>
@@ -299,7 +297,7 @@ const CleanV2Theme = {
     );
   },
   text: (scene) => (
-    <CleanShell variant="text" currentStep={4}>
+    <CleanShell variant="text" scene={scene}>
       <CleanEyebrow>{scene.content.eyebrow || 'Question 4 · open text'}</CleanEyebrow>
       <div style={{ marginTop: 12, fontFamily: 'Inter Tight', fontWeight: 700, fontSize: 24, letterSpacing: '-0.02em', lineHeight: 1.08 }}>{scene.content.title || 'Open text question?'}</div>
       <div style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -360,6 +358,234 @@ const CleanV2Theme = {
   ),
 };
 
+// ── Shared rating spec helper ─────────────────────────────────────────────────
+function getRatingSpec(scene) {
+  const raw = scene.options?.[0];
+  if (raw && typeof raw === 'object' && !raw.label) return raw;
+  return { points: 10, anchors: ['', ''] };
+}
+
+// ── Cinematic — missing scene type renderers ──────────────────────────────────
+CinematicTheme.slider = (scene) => {
+  const spec = { low: scene.content?.subtitle || 'Not at all', high: scene.content?.placeholder || 'Extremely' };
+  return (
+    <CinemaShell bg={cinemaBg('rating')} eyebrow={scene.content.eyebrow || 'ACT II · SCENE'} sceneTitle="the scale">
+      <div style={{ marginTop: 4, fontFamily: 'Anton', fontSize: 32, lineHeight: 0.94, textTransform: 'uppercase' }}>{scene.content.title || 'Drag the slider'}</div>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 16 }}>
+        <div style={{ textAlign: 'center', fontFamily: 'Anton', fontSize: 72, lineHeight: 0.9 }}>50</div>
+        <div style={{ height: 4, background: '#333', borderRadius: 2, position: 'relative' }}>
+          <div style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', width: 18, height: 18, borderRadius: '50%', background: '#d4a574', border: '2px solid #0a0a0a' }}/>
+          <div style={{ width: '50%', height: '100%', background: '#d4a574', borderRadius: 2 }}/>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: 'DM Mono', fontSize: 10, color: '#888', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+          <span>{spec.low}</span><span>{spec.high}</span>
+        </div>
+      </div>
+      <div style={{ padding: '12px 16px', border: '1px solid #d4a574', color: '#d4a574', fontFamily: 'Anton', fontSize: 13, letterSpacing: '0.3em', textTransform: 'uppercase', textAlign: 'center' }}>Next Scene →</div>
+    </CinemaShell>
+  );
+};
+
+CinematicTheme.ranking = (scene) => {
+  const opts = getOpts(scene).slice(0, 4);
+  return (
+    <CinemaShell bg={cinemaBg('mcq')} eyebrow={scene.content.eyebrow || 'ACT II · SCENE'} sceneTitle="the ranking">
+      <div style={{ marginTop: 4, fontFamily: 'Anton', fontSize: 28, lineHeight: 0.94, textTransform: 'uppercase' }}>{scene.content.title || 'Rank these'}</div>
+      <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {opts.map((o, i) => (
+          <div key={o.id} style={{ padding: '10px 12px', border: '1px solid rgba(212,165,116,0.25)', display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{ fontFamily: 'Anton', fontSize: 18, color: '#d4a574', width: 22 }}>{i + 1}</div>
+            <div style={{ fontFamily: 'Anton', fontSize: 14, letterSpacing: '0.04em', textTransform: 'uppercase', flex: 1 }}>{o.label || 'Item'}</div>
+            <div style={{ color: '#555', fontSize: 16 }}>⠿</div>
+          </div>
+        ))}
+        {opts.length === 0 && <div style={{ color: '#555', fontFamily: 'DM Mono', fontSize: 11 }}>Add options in the Content tab</div>}
+      </div>
+    </CinemaShell>
+  );
+};
+
+CinematicTheme.matrix = (scene) => {
+  const rows = (getOpts(scene).filter(o => o.row) || []).slice(0, 3);
+  const cols = scene.meta?.columns || ['Agree', 'Neutral', 'Disagree'];
+  return (
+    <CinemaShell bg={cinemaBg('text')} eyebrow={scene.content.eyebrow || 'ACT II · SCENE'} sceneTitle="the matrix">
+      <div style={{ marginTop: 4, fontFamily: 'Anton', fontSize: 28, lineHeight: 0.94, textTransform: 'uppercase' }}>{scene.content.title || 'Rate each item'}</div>
+      <div style={{ marginTop: 16, display: 'grid', gridTemplateColumns: `1fr ${cols.map(() => '52px').join(' ')}`, gap: 6, fontSize: 10 }}>
+        <div/>
+        {cols.map(c => <div key={c} style={{ textAlign: 'center', fontFamily: 'DM Mono', color: '#d4a574', letterSpacing: '0.05em', textTransform: 'uppercase' }}>{c}</div>)}
+        {rows.map(r => (
+          <>
+            <div key={r.id + '_l'} style={{ color: '#ccc', fontSize: 12, paddingTop: 6 }}>{r.label}</div>
+            {cols.map(c => <div key={r.id + c} style={{ display: 'flex', justifyContent: 'center', paddingTop: 6 }}><div style={{ width: 18, height: 18, borderRadius: '50%', border: '1px solid rgba(212,165,116,0.3)' }}/></div>)}
+          </>
+        ))}
+        {rows.length === 0 && <div style={{ gridColumn: `1 / span ${cols.length + 1}`, color: '#555', fontFamily: 'DM Mono', fontSize: 11, marginTop: 8 }}>Add rows in the Content tab</div>}
+      </div>
+    </CinemaShell>
+  );
+};
+
+CinematicTheme.media = (scene) => {
+  const opts = getOpts(scene).slice(0, 4);
+  return (
+    <CinemaShell bg={cinemaBg('cover')} eyebrow={scene.content.eyebrow || 'ACT I · SCENE'} sceneTitle="the choice">
+      <div style={{ marginTop: 4, fontFamily: 'Anton', fontSize: 28, lineHeight: 0.94, textTransform: 'uppercase' }}>{scene.content.title || 'Pick one'}</div>
+      <div style={{ marginTop: 14, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, flex: 1 }}>
+        {opts.map(o => (
+          <div key={o.id} style={{ background: '#1a1a1a', border: '1px solid rgba(212,165,116,0.2)', borderRadius: 4, aspectRatio: '1', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: '#555', fontFamily: 'DM Mono' }}>
+            {o.url ? <img src={o.url} alt={o.label} style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 3 }}/> : o.label || 'Image'}
+          </div>
+        ))}
+        {opts.length === 0 && <div style={{ gridColumn: '1/3', color: '#555', fontFamily: 'DM Mono', fontSize: 11 }}>Add image options in the Content tab</div>}
+      </div>
+    </CinemaShell>
+  );
+};
+
+// Fix Cinematic rating to use spec
+CinematicTheme.rating = (scene) => {
+  const spec = getRatingSpec(scene);
+  const points = spec.points ?? 10;
+  const start = points === 11 ? 0 : 1;
+  const nums = Array.from({ length: points }, (_, i) => start + i);
+  const midVal = nums[Math.floor(nums.length / 2)];
+  return (
+    <CinemaShell bg={cinemaBg('rating')} eyebrow={scene.content.eyebrow || 'ACT II · SCENE 03'} sceneTitle="the rating">
+      <div style={{ marginTop: 4, fontFamily: 'Instrument Serif', fontStyle: 'italic', fontSize: 15, color: '#d4a574' }}>on a scale —</div>
+      <div style={{ marginTop: 4, fontFamily: 'Anton', fontSize: 30, lineHeight: 0.94, textTransform: 'uppercase' }}>{scene.content.title || 'Rate this'}</div>
+      <div style={{ flex: 1 }}/>
+      <div style={{ textAlign: 'center', marginBottom: 12 }}>
+        <div style={{ fontFamily: 'Anton', fontSize: 72, lineHeight: 0.9 }}>{midVal}</div>
+        {spec.anchors?.[1] && <div style={{ fontFamily: 'Instrument Serif', fontStyle: 'italic', fontSize: 13, color: '#d4a574', marginTop: 4 }}>"{spec.anchors[1]}"</div>}
+      </div>
+      <div style={{ display: 'flex', gap: 2, marginBottom: 20 }}>
+        {nums.map((n, i) => (
+          <div key={n} style={{ flex: 1, height: 32, background: i < Math.ceil(nums.length / 2) ? '#d4a574' : '#1f1f1f', border: '1px solid ' + (i < Math.ceil(nums.length / 2) ? '#d4a574' : '#333') }}/>
+        ))}
+      </div>
+      <div style={{ padding: '12px 16px', border: '1px solid #d4a574', color: '#d4a574', fontFamily: 'Anton', fontSize: 13, letterSpacing: '0.3em', textTransform: 'uppercase', textAlign: 'center' }}>Next Scene →</div>
+    </CinemaShell>
+  );
+};
+
+// ── CleanV2 — missing scene type renderers ────────────────────────────────────
+CleanV2Theme.slider = (scene) => {
+  const spec = { low: scene.content?.subtitle || '', high: scene.content?.placeholder || '' };
+  return (
+    <CleanShell variant="rating" scene={scene}>
+      <CleanEyebrow>{scene.content.eyebrow || 'Question · slider'}</CleanEyebrow>
+      <div style={{ marginTop: 12, fontFamily: 'Inter Tight', fontWeight: 700, fontSize: 22, letterSpacing: '-0.02em', lineHeight: 1.08 }}>{scene.content.title || 'Drag the slider'}</div>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 16 }}>
+        <div style={{ textAlign: 'center', fontFamily: 'Inter Tight', fontWeight: 800, fontSize: 64, letterSpacing: '-0.04em', lineHeight: 0.9 }}>50</div>
+        <div style={{ height: 6, borderRadius: 3, background: '#e8e3d6', position: 'relative' }}>
+          <div style={{ width: '50%', height: '100%', background: '#111', borderRadius: 3 }}/>
+          <div style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', width: 20, height: 20, borderRadius: '50%', background: '#111', border: '3px solid #fff', boxShadow: '0 1px 4px rgba(0,0,0,0.2)' }}/>
+        </div>
+        {(spec.low || spec.high) && (
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#57544c' }}>
+            <span>{spec.low}</span><span>{spec.high}</span>
+          </div>
+        )}
+      </div>
+      <div style={{ width: '100%', padding: '14px 20px', borderRadius: 100, background: '#111', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontWeight: 600, fontSize: 14 }}>
+        <span>Continue</span><span style={{ width: 24, height: 24, borderRadius: 100, background: '#fff', color: '#111', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>→</span>
+      </div>
+    </CleanShell>
+  );
+};
+
+CleanV2Theme.ranking = (scene) => {
+  const opts = getOpts(scene).slice(0, 4);
+  return (
+    <CleanShell variant="mcq" scene={scene}>
+      <CleanEyebrow>{scene.content.eyebrow || 'Question · drag to rank'}</CleanEyebrow>
+      <div style={{ marginTop: 12, fontFamily: 'Inter Tight', fontWeight: 700, fontSize: 22, letterSpacing: '-0.02em', lineHeight: 1.08 }}>{scene.content.title || 'Rank these'}</div>
+      <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
+        {opts.map((o, i) => (
+          <div key={o.id} style={{ padding: '12px 14px', background: '#fff', border: '1.5px solid #e8e3d6', borderRadius: 12, display: 'flex', alignItems: 'center', gap: 12 }}>
+            <span style={{ fontFamily: 'DM Mono', fontSize: 11, color: '#111', width: 18, fontWeight: 700 }}>{i + 1}</span>
+            <span style={{ flex: 1, fontSize: 13, fontWeight: 500 }}>{o.label || 'Item'}</span>
+            <span style={{ color: '#c4bfb2', fontSize: 16 }}>⠿</span>
+          </div>
+        ))}
+        {opts.length === 0 && <div style={{ fontSize: 12, color: '#918d83' }}>Add options in the Content tab</div>}
+      </div>
+      <div style={{ width: '100%', padding: '14px 20px', borderRadius: 100, background: '#111', color: '#fff', fontWeight: 600, fontSize: 14, textAlign: 'center' }}>Continue →</div>
+    </CleanShell>
+  );
+};
+
+CleanV2Theme.matrix = (scene) => {
+  const rows = (getOpts(scene).filter(o => o.row) || []).slice(0, 3);
+  const cols = scene.meta?.columns || ['Agree', 'Neutral', 'Disagree'];
+  return (
+    <CleanShell variant="text" scene={scene}>
+      <CleanEyebrow>{scene.content.eyebrow || 'Question · matrix'}</CleanEyebrow>
+      <div style={{ marginTop: 12, fontFamily: 'Inter Tight', fontWeight: 700, fontSize: 22, letterSpacing: '-0.02em', lineHeight: 1.08 }}>{scene.content.title || 'Rate each'}</div>
+      <div style={{ marginTop: 14, display: 'grid', gridTemplateColumns: `1fr ${cols.map(() => '58px').join(' ')}`, gap: 6, fontSize: 11 }}>
+        <div/>
+        {cols.map(c => <div key={c} style={{ textAlign: 'center', fontFamily: 'DM Mono', fontSize: 9, color: '#918d83', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{c}</div>)}
+        {rows.map(r => (
+          <>
+            <div key={r.id + '_l'} style={{ fontSize: 12, color: '#57544c', paddingTop: 6 }}>{r.label}</div>
+            {cols.map(c => <div key={r.id + c} style={{ display: 'flex', justifyContent: 'center', paddingTop: 6 }}><div style={{ width: 20, height: 20, borderRadius: '50%', border: '1.5px solid #e8e3d6', background: '#fff' }}/></div>)}
+          </>
+        ))}
+        {rows.length === 0 && <div style={{ gridColumn: `1 / span ${cols.length + 1}`, fontSize: 12, color: '#918d83', marginTop: 8 }}>Add rows in the Content tab</div>}
+      </div>
+    </CleanShell>
+  );
+};
+
+CleanV2Theme.media = (scene) => {
+  const opts = getOpts(scene).slice(0, 4);
+  return (
+    <CleanShell variant="cover" scene={scene}>
+      <CleanEyebrow>{scene.content.eyebrow || 'Question · pick one'}</CleanEyebrow>
+      <div style={{ marginTop: 12, fontFamily: 'Inter Tight', fontWeight: 700, fontSize: 22, letterSpacing: '-0.02em', lineHeight: 1.08 }}>{scene.content.title || 'Pick one'}</div>
+      <div style={{ marginTop: 14, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, flex: 1 }}>
+        {opts.map(o => (
+          <div key={o.id} style={{ borderRadius: 14, overflow: 'hidden', background: '#f0ece4', border: '1.5px solid #e8e3d6', aspectRatio: '1', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            {o.url ? <img src={o.url} alt={o.label} style={{ width: '100%', height: '100%', objectFit: 'cover' }}/> : <span style={{ fontSize: 11, color: '#918d83' }}>{o.label || 'Image'}</span>}
+          </div>
+        ))}
+        {opts.length === 0 && <div style={{ gridColumn: '1/3', fontSize: 12, color: '#918d83' }}>Add image options in the Content tab</div>}
+      </div>
+    </CleanShell>
+  );
+};
+
+// Fix CleanV2 rating to use spec
+CleanV2Theme.rating = (scene) => {
+  const spec = getRatingSpec(scene);
+  const points = spec.points ?? 10;
+  const start = points === 11 ? 0 : 1;
+  const nums = Array.from({ length: points }, (_, i) => start + i);
+  const midVal = nums[Math.floor(nums.length / 2)];
+  const dist = nums.map((_, i) => 0.1 + Math.sin((i / nums.length) * Math.PI) * 0.85);
+  return (
+    <CleanShell variant="rating" scene={scene}>
+      <CleanEyebrow>{scene.content.eyebrow || 'Question 2 · scale'}</CleanEyebrow>
+      <div style={{ marginTop: 12, fontFamily: 'Inter Tight', fontWeight: 700, fontSize: 22, letterSpacing: '-0.02em', lineHeight: 1.08 }}>{scene.content.title || 'Rating question?'}</div>
+      <div style={{ flex: 0.4 }}/>
+      <div style={{ textAlign: 'center', marginBottom: 14 }}>
+        <div style={{ fontFamily: 'Inter Tight', fontWeight: 800, fontSize: 64, letterSpacing: '-0.05em', lineHeight: 0.9 }}>{midVal}<span style={{ fontSize: 24, color: '#c4bfb2', fontWeight: 500 }}>/{points === 11 ? 10 : points}</span></div>
+        {spec.anchors?.[1] && <div style={{ marginTop: 4, fontFamily: 'Fraunces', fontStyle: 'italic', fontSize: 14, color: '#57544c' }}>"{spec.anchors[1]}"</div>}
+      </div>
+      <div style={{ position: 'relative', height: 72, padding: 10, borderRadius: 12, background: '#faf8f3', border: '1px solid #e8e3d6' }}>
+        <div style={{ position: 'absolute', left: 10, right: 10, bottom: 14, top: 10, display: 'grid', gridTemplateColumns: `repeat(${points}, 1fr)`, gap: 2, alignItems: 'end' }}>
+          {dist.map((h, i) => <div key={i} style={{ height: `${h * 100}%`, borderRadius: '3px 3px 0 0', background: i === Math.floor(nums.length / 2) ? '#111' : 'rgba(17,17,16,0.16)' }}/>)}
+        </div>
+      </div>
+      <div style={{ flex: 1 }}/>
+      <div style={{ width: '100%', padding: '14px 20px', borderRadius: 100, background: '#111', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontWeight: 600, fontSize: 14 }}>
+        <span>Continue</span><span style={{ width: 24, height: 24, borderRadius: 100, background: '#fff', color: '#111', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>→</span>
+      </div>
+    </CleanShell>
+  );
+};
+
 // ── Y2K + BRANDED ─────────────────────────────────────────────────────────────
 function GenericPreview({ scene, palette, fonts, label }) {
   return (
@@ -387,8 +613,9 @@ const y2kF = __THEMES.y2k.fonts;
 const brandP = { ...__THEMES.branded.palette, accent: '#2a5cd6' };
 const brandF = { ...__THEMES.branded.fonts, heading: { family: 'Inter Tight', weight: 700 } };
 
-const Y2KTheme    = Object.fromEntries(['cover','mcq','yn','rating','text','exit'].map((t) => [t, (s) => <GenericPreview scene={s} palette={y2kP}  fonts={y2kF}  label={t}/>]));
-const BrandedTheme = Object.fromEntries(['cover','mcq','yn','rating','text','exit'].map((t) => [t, (s) => <GenericPreview scene={s} palette={brandP} fonts={brandF} label={t}/>]));
+const ALL_TYPES = ['cover','mcq','yn','rating','text','ranking','matrix','slider','media','exit'];
+const Y2KTheme    = Object.fromEntries(ALL_TYPES.map((t) => [t, (s) => <GenericPreview scene={s} palette={y2kP}  fonts={y2kF}  label={t}/>]));
+const BrandedTheme = Object.fromEntries(ALL_TYPES.map((t) => [t, (s) => <GenericPreview scene={s} palette={brandP} fonts={brandF} label={t}/>]));
 
 export const ThemeRenderers = {
   cinematic: CinematicTheme,

@@ -5,7 +5,7 @@ node_modules/
 dist/
 build/
 
-# Local env files
+# Local env files (contain secrets — never commit)
 .env
 .env.local
 .env.*.local

@@ -1,7 +1,8 @@
 import { useState, useRef } from 'react';
 import { TYPES } from '../spec.js';
 
-function SceneCard({ scene, idx, isSelected, onSelect, onDragStart, onDragOver, onDrop }) {
+function SceneCard({ scene, idx, isSelected, onSelect, onDragStart, onDragOver, onDrop, onDelete }) {
+  const [hovered, setHovered] = useState(false);
   const meta = TYPES.scene[scene.type] || { glyph: '?', label: scene.type };
   const tags = [];
   if (scene.validation?.required) tags.push('required');
@@ -13,6 +14,8 @@ function SceneCard({ scene, idx, isSelected, onSelect, onDragStart, onDragOver, 
     <div
       className={'ed-scene-card' + (isSelected ? ' is-selected' : '')}
       draggable
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
       onDragStart={(e) => onDragStart(idx, e)}
       onDragOver={(e) => { e.preventDefault(); onDragOver(idx, e); }}
       onDrop={(e) => { e.preventDefault(); onDrop(idx, e); }}
@@ -35,6 +38,13 @@ function SceneCard({ scene, idx, isSelected, onSelect, onDragStart, onDragOver, 
             </span>
           ))}
         </div>
+      )}
+      {hovered && (
+        <button
+          className="ed-scene-delete"
+          title="Delete scene"
+          onClick={(e) => { e.stopPropagation(); onDelete(); }}
+        >✕</button>
       )}
     </div>
   );
@@ -97,14 +107,9 @@ export function ScenesList({ scenes, selectedId, onSelect, onAdd, onReorder, onD
         ))}
 
         <div style={{ marginTop: 14, padding: '12px 14px 0', borderTop: '1px solid var(--ed-border)' }}>
-          <div className="ed-eyebrow" style={{ marginBottom: 8 }}>Flow</div>
-          <div className="ed-seg">
-            <button className="ed-seg-btn is-active">Linear</button>
-            <button className="ed-seg-btn">Branched</button>
-          </div>
-          <div className="ed-help" style={{ marginTop: 6 }}>
-            Branched routes scenes based on previous answers.
-            <span className="ed-stub-tag" style={{ marginLeft: 6 }}>STUB</span>
+          <div className="ed-eyebrow" style={{ marginBottom: 6 }}>Branching</div>
+          <div className="ed-help">
+            Add rules in each scene's <b>Logic tab</b> to route respondents based on their answers.
           </div>
         </div>
       </div>

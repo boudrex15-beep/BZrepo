@@ -73,22 +73,96 @@ function OptionsEditor({ scene, update }) {
 }
 
 function RatingEditor({ scene, update }) {
-  const spec = (scene.options && scene.options[0]) || { min: 1, max: 10, step: 1, anchors: ['', ''] };
+  const spec = (scene.options && scene.options[0] && typeof scene.options[0] === 'object' && !scene.options[0].label)
+    ? scene.options[0]
+    : { points: 10, anchors: ['', ''] };
   const setSpec = (patch) => update({ ...scene, options: [{ ...spec, ...patch }] });
+  const points = spec.points ?? 10;
   return (
     <div className="ed-section">
       <div className="ed-section-head"><div className="ed-section-title">Scale</div></div>
-      <SegmentedRow label="Preset" value={`${spec.min}-${spec.max}`}
-        options={[{ value: '1-5', label: '1–5' }, { value: '1-7', label: '1–7' }, { value: '1-10', label: '1–10' }, { value: '0-10', label: 'NPS' }]}
-        onChange={(v) => { const [a, b] = v.split('-').map(Number); setSpec({ min: a, max: b }); }}
-      />
-      <div className="ed-row">
-        <label className="ed-label">Anchors</label>
+      <FieldRow label="Points" help={`${points}-point scale (${points === 11 ? '0–10 NPS style' : `1–${points}`})`}>
+        <input
+          className="ed-input"
+          type="number" min="2" max="11"
+          value={points}
+          onChange={(e) => setSpec({ points: Math.min(11, Math.max(2, Number(e.target.value))) })}
+          style={{ width: 60 }}
+        />
+      </FieldRow>
+      <FieldRow label="Anchors" stack>
         <div style={{ display: 'flex', gap: 6 }}>
-          <input className="ed-input" value={spec.anchors?.[0] || ''} onChange={(e) => setSpec({ anchors: [e.target.value, spec.anchors?.[1] || ''] })} placeholder="low"/>
-          <input className="ed-input" value={spec.anchors?.[1] || ''} onChange={(e) => setSpec({ anchors: [spec.anchors?.[0] || '', e.target.value] })} placeholder="high"/>
+          <input className="ed-input" value={spec.anchors?.[0] || ''} onChange={(e) => setSpec({ anchors: [e.target.value, spec.anchors?.[1] || ''] })} placeholder="low end"/>
+          <input className="ed-input" value={spec.anchors?.[1] || ''} onChange={(e) => setSpec({ anchors: [spec.anchors?.[0] || '', e.target.value] })} placeholder="high end"/>
+        </div>
+      </FieldRow>
+    </div>
+  );
+}
+
+// Helper used by preview renderers and InteractiveScene
+export function getRatingSpec(scene) {
+  const raw = scene.options?.[0];
+  if (raw && typeof raw === 'object' && !raw.label) return raw;
+  return { points: 10, anchors: ['', ''] };
+}
+
+function MatrixEditor({ scene, update }) {
+  const rows = (scene.options || []).filter(o => o.row);
+  const nonRowOpts = (scene.options || []).filter(o => !o.row);
+  const cols = scene.meta?.columns || ['Agree', 'Neutral', 'Disagree'];
+
+  const setRows = (newRows) => update({ ...scene, options: [...nonRowOpts, ...newRows] });
+  const setCols = (newCols) => update({ ...scene, meta: { ...scene.meta, columns: newCols } });
+
+  return (
+    <>
+      <div className="ed-section">
+        <div className="ed-section-head">
+          <div className="ed-section-title">Rows ({rows.length})</div>
+          <button className="ed-btn" data-size="sm" onClick={() => setRows([...rows, { id: `r${rows.length + 1}`, label: 'New row', row: true }])}>+ Add</button>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {rows.map((r, i) => (
+            <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              <input className="ed-input" value={r.label} onChange={e => { const next = rows.slice(); next[i] = { ...r, label: e.target.value }; setRows(next); }} style={{ flex: 1 }}/>
+              <button className="ed-btn" data-variant="ghost" data-size="sm" onClick={() => setRows(rows.filter((_, j) => j !== i))}>✕</button>
+            </div>
+          ))}
+          {rows.length === 0 && <div className="ed-empty">No rows yet.</div>}
         </div>
       </div>
+      <div className="ed-section">
+        <div className="ed-section-head">
+          <div className="ed-section-title">Columns ({cols.length})</div>
+          <button className="ed-btn" data-size="sm" onClick={() => setCols([...cols, 'New col'])}>+ Add</button>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {cols.map((c, i) => (
+            <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              <input className="ed-input" value={c} onChange={e => { const next = cols.slice(); next[i] = e.target.value; setCols(next); }} style={{ flex: 1 }}/>
+              <button className="ed-btn" data-variant="ghost" data-size="sm" onClick={() => setCols(cols.filter((_, j) => j !== i))}>✕</button>
+            </div>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function SliderEditor({ scene, update }) {
+  const cfg = scene.meta?.slider || { min: 0, max: 100, step: 1 };
+  const set = (patch) => update({ ...scene, meta: { ...scene.meta, slider: { ...cfg, ...patch } } });
+  return (
+    <div className="ed-section">
+      <div className="ed-section-head"><div className="ed-section-title">Slider range</div></div>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6 }}>
+        <FieldRow label="Min" stack><input className="ed-input" type="number" value={cfg.min} onChange={e => set({ min: Number(e.target.value) })}/></FieldRow>
+        <FieldRow label="Max" stack><input className="ed-input" type="number" value={cfg.max} onChange={e => set({ max: Number(e.target.value) })}/></FieldRow>
+        <FieldRow label="Step" stack><input className="ed-input" type="number" value={cfg.step} onChange={e => set({ step: Number(e.target.value) })}/></FieldRow>
+      </div>
+      <FieldRow label="Low label" stack><input className="ed-input" value={scene.content?.subtitle || ''} onChange={e => update({ ...scene, content: { ...scene.content, subtitle: e.target.value } })} placeholder="Not at all"/></FieldRow>
+      <FieldRow label="High label" stack><input className="ed-input" value={scene.content?.placeholder || ''} onChange={e => update({ ...scene, content: { ...scene.content, placeholder: e.target.value } })} placeholder="Extremely"/></FieldRow>
     </div>
   );
 }
@@ -101,7 +175,14 @@ function ContentTab({ scene, update }) {
         <div className="ed-section-head"><div className="ed-section-title">Copy</div></div>
         <FieldRow label="Eyebrow" stack><input className="ed-input" value={scene.content.eyebrow || ''} onChange={(e) => updateContent('eyebrow', e.target.value)} placeholder="e.g. Question 1 · pick one"/></FieldRow>
         <FieldRow label="Title" stack help="Question or scene title."><textarea className="ed-input ed-textarea" value={scene.content.title || ''} onChange={(e) => updateContent('title', e.target.value)} placeholder="What's the question?"/></FieldRow>
-        <FieldRow label="Subtitle" stack><input className="ed-input" value={scene.content.subtitle || ''} onChange={(e) => updateContent('subtitle', e.target.value)}/></FieldRow>
+        {scene.type === 'cover' && (
+          <FieldRow label="Button label" stack help="Text shown on the start button.">
+            <input className="ed-input" value={scene.content.subtitle || ''} onChange={(e) => updateContent('subtitle', e.target.value)} placeholder="Begin survey"/>
+          </FieldRow>
+        )}
+        {scene.type !== 'cover' && scene.type !== 'rating' && scene.type !== 'slider' && (
+          <FieldRow label="Subtitle" stack><input className="ed-input" value={scene.content.subtitle || ''} onChange={(e) => updateContent('subtitle', e.target.value)}/></FieldRow>
+        )}
         <FieldRow label="Body" stack help="Supporting text shown below the title."><textarea className="ed-input ed-textarea" value={scene.content.body || ''} onChange={(e) => updateContent('body', e.target.value)} placeholder="Optional supporting text."/></FieldRow>
         {scene.type === 'text' && (
           <FieldRow label="Placeholder" stack><input className="ed-input" value={scene.content.placeholder || ''} onChange={(e) => updateContent('placeholder', e.target.value)} placeholder="e.g. Honestly, even just…"/></FieldRow>
@@ -109,6 +190,8 @@ function ContentTab({ scene, update }) {
       </div>
       {(scene.type === 'mcq' || scene.type === 'yn' || scene.type === 'ranking' || scene.type === 'media') && <OptionsEditor scene={scene} update={update}/>}
       {scene.type === 'rating' && <RatingEditor scene={scene} update={update}/>}
+      {scene.type === 'matrix' && <MatrixEditor scene={scene} update={update}/>}
+      {scene.type === 'slider' && <SliderEditor scene={scene} update={update}/>}
     </div>
   );
 }
@@ -197,7 +280,117 @@ function StyleTab({ scene, update }) {
 }
 
 // ── LOGIC ────────────────────────────────────────────────────────────────────
-function LogicTab({ scene, update }) {
+
+// Operators available per scene type
+function getOperators(sceneType) {
+  if (sceneType === 'mcq' || sceneType === 'yn' || sceneType === 'media') return [{ value: 'eq', label: 'equals' }, { value: 'neq', label: 'does not equal' }];
+  if (sceneType === 'rating' || sceneType === 'slider') return [{ value: 'eq', label: '=' }, { value: 'neq', label: '≠' }, { value: 'gt', label: '>' }, { value: 'lt', label: '<' }, { value: 'gte', label: '≥' }, { value: 'lte', label: '≤' }];
+  if (sceneType === 'text') return [{ value: 'contains', label: 'contains' }, { value: 'eq', label: 'equals' }];
+  return [{ value: 'eq', label: 'equals' }];
+}
+
+// Value picker — shows option labels for choice scenes, number input for scale
+function ValuePicker({ scene, value, onChange }) {
+  if (scene.type === 'mcq' || scene.type === 'media') {
+    return (
+      <select className="ed-input" value={value || ''} onChange={e => onChange(e.target.value)} style={{ flex: 1 }}>
+        <option value="">— pick —</option>
+        {(scene.options || []).map(o => <option key={o.id} value={o.id}>{o.label || o.id}</option>)}
+      </select>
+    );
+  }
+  if (scene.type === 'yn') {
+    const opts = scene.options?.length ? scene.options : [{ id: 'yes', label: 'Yes' }, { id: 'no', label: 'No' }];
+    return (
+      <select className="ed-input" value={value || ''} onChange={e => onChange(e.target.value)} style={{ flex: 1 }}>
+        <option value="">— pick —</option>
+        {opts.slice(0, 2).map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+      </select>
+    );
+  }
+  if (scene.type === 'rating' || scene.type === 'slider') {
+    return <input className="ed-input" type="number" value={value ?? ''} onChange={e => onChange(e.target.value)} placeholder="0" style={{ flex: 1 }}/>;
+  }
+  return <input className="ed-input" type="text" value={value || ''} onChange={e => onChange(e.target.value)} placeholder="value" style={{ flex: 1 }}/>;
+}
+
+function BranchingEditor({ scene, survey, updateSurvey }) {
+  const rules = (survey.logic?.rules || []).filter(r => r.if?.sceneId === scene.id);
+  const otherScenes = (survey.scenes || []).filter(s => s.id !== scene.id);
+  const canBranch = ['mcq', 'yn', 'rating', 'text', 'slider', 'media'].includes(scene.type);
+
+  function addRule() {
+    const newRule = {
+      id: Math.random().toString(36).slice(2, 8),
+      if: { sceneId: scene.id, operator: 'eq', value: '' },
+      then: { goToSceneId: otherScenes[0]?.id || '' },
+    };
+    updateSurvey({ ...survey, logic: { ...survey.logic, rules: [...(survey.logic?.rules || []), newRule] } });
+  }
+
+  function updateRule(ruleId, patch) {
+    updateSurvey({
+      ...survey,
+      logic: {
+        ...survey.logic,
+        rules: (survey.logic?.rules || []).map(r => r.id === ruleId ? { ...r, ...patch } : r),
+      },
+    });
+  }
+
+  function removeRule(ruleId) {
+    updateSurvey({ ...survey, logic: { ...survey.logic, rules: (survey.logic?.rules || []).filter(r => r.id !== ruleId) } });
+  }
+
+  if (!canBranch) {
+    return <div className="ed-empty">Branching is available on choice and scale scenes.</div>;
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {rules.length === 0 && (
+        <div className="ed-empty">No rules yet. Add one to route respondents based on their answer.</div>
+      )}
+      {rules.map(rule => (
+        <div key={rule.id} style={{ border: '1px solid var(--ed-border)', borderRadius: 8, padding: 10, background: 'var(--ed-surface)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {/* IF row */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span className="ed-label" style={{ width: 24, flexShrink: 0, marginBottom: 0 }}>If</span>
+            <select className="ed-input" style={{ width: 100, flexShrink: 0 }}
+              value={rule.if.operator}
+              onChange={e => updateRule(rule.id, { if: { ...rule.if, operator: e.target.value } })}>
+              {getOperators(scene.type).map(op => <option key={op.value} value={op.value}>{op.label}</option>)}
+            </select>
+            <ValuePicker scene={scene} value={rule.if.value} onChange={v => updateRule(rule.id, { if: { ...rule.if, value: v } })}/>
+          </div>
+          {/* THEN row */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span className="ed-label" style={{ width: 24, flexShrink: 0, marginBottom: 0 }}>→</span>
+            <select className="ed-input" style={{ flex: 1 }}
+              value={rule.then.goToSceneId}
+              onChange={e => updateRule(rule.id, { then: { goToSceneId: e.target.value } })}>
+              <option value="">— pick scene —</option>
+              {otherScenes.map(s => (
+                <option key={s.id} value={s.id}>
+                  {String(s.order + 1).padStart(2, '0')} · {s.content?.title || s.type}
+                </option>
+              ))}
+            </select>
+            <button className="ed-btn" data-variant="ghost" data-size="sm" onClick={() => removeRule(rule.id)}>✕</button>
+          </div>
+        </div>
+      ))}
+      {otherScenes.length > 0 && (
+        <button className="ed-btn" data-size="sm" onClick={addRule} style={{ alignSelf: 'flex-start' }}>+ Add rule</button>
+      )}
+      {otherScenes.length === 0 && (
+        <div className="ed-empty" style={{ marginTop: 4 }}>Add more scenes to enable branching.</div>
+      )}
+    </div>
+  );
+}
+
+function LogicTab({ scene, update, survey, updateSurvey }) {
   const updateBehavior = (k, v) => update({ ...scene, behavior: { ...scene.behavior, [k]: v } });
   const updateValidation = (k, v) => update({ ...scene, validation: { ...scene.validation, [k]: v } });
   return (
@@ -221,8 +414,8 @@ function LogicTab({ scene, update }) {
         <ToggleRow label="Keyboard shortcuts" value={scene.behavior?.kbdShortcuts !== false} onChange={(v) => updateBehavior('kbdShortcuts', v)} help="A/B/C/D, Y/N, 1–10, ↵, ←/→"/>
       </div>
       <div className="ed-section">
-        <div className="ed-section-head"><div className="ed-section-title">Branching <span className="ed-stub-tag">STUB</span></div></div>
-        <div className="ed-empty">Send respondents to a different scene based on this answer.</div>
+        <div className="ed-section-head"><div className="ed-section-title">Branching</div></div>
+        <BranchingEditor scene={scene} survey={survey} updateSurvey={updateSurvey}/>
       </div>
     </div>
   );
@@ -295,7 +488,7 @@ export function Inspector({ scene, update, survey, updateSurvey, tab, onTab }) {
       {tab === 'Content' && <ContentTab scene={scene} update={update}/>}
       {tab === 'Layout'  && <LayoutTab  scene={scene} update={update}/>}
       {tab === 'Style'   && <StyleTab   scene={scene} update={update}/>}
-      {tab === 'Logic'   && <LogicTab   scene={scene} update={update}/>}
+      {tab === 'Logic'   && <LogicTab   scene={scene} update={update} survey={survey} updateSurvey={updateSurvey}/>}
       {tab === 'Data'    && <DataTab    scene={scene} update={update} survey={survey} updateSurvey={updateSurvey}/>}
     </div>
   );

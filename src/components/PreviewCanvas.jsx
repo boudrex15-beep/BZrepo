@@ -1,7 +1,18 @@
 import { useState, useEffect, useRef } from 'react';
 import { ThemeRenderers } from '../themes.jsx';
 
-export function PreviewCanvas({ scene, themePreset, fitMode = 'fit' }) {
+const BG_TINT_COLORS = {
+  peach:    '#f3d4bd',
+  blue:     '#c8d6ec',
+  lavender: '#d6c5e8',
+  sage:     '#c6dec3',
+  gold:     '#ecd49a',
+};
+
+// Dark themes need a different blend approach
+const DARK_PRESETS = new Set(['cinematic']);
+
+export function PreviewCanvas({ scene, themePreset, fitMode = 'fit', sceneIndex = 0, totalScenes = 1 }) {
   const wrapRef = useRef(null);
   const [scale, setScale] = useState(1);
 
@@ -23,6 +34,12 @@ export function PreviewCanvas({ scene, themePreset, fitMode = 'fit' }) {
 
   const renderer = ThemeRenderers[themePreset];
   const sceneRenderer = renderer && renderer[scene?.type];
+  // Annotate scene with position context so renderers can show accurate counters
+  const sceneWithContext = scene ? { ...scene, _sceneIndex: sceneIndex, _totalScenes: totalScenes } : scene;
+  const overrides = scene?.styleOverrides || {};
+  const tintColor = overrides.background ? BG_TINT_COLORS[overrides.background] : null;
+  const accentColor = overrides.accent || null;
+  const isDark = DARK_PRESETS.has(themePreset);
 
   return (
     <div ref={wrapRef} style={{ transform: `scale(${scale})`, transformOrigin: 'center' }}>
@@ -31,7 +48,7 @@ export function PreviewCanvas({ scene, themePreset, fitMode = 'fit' }) {
           <div className="ed-phone-island"/>
           <div className="ed-phone-home"/>
           {sceneRenderer
-            ? sceneRenderer(scene)
+            ? sceneRenderer(sceneWithContext)
             : (
               <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', color: '#666', padding: 24, textAlign: 'center' }}>
                 <div style={{ fontFamily: 'DM Mono', fontSize: 10, letterSpacing: '0.18em', textTransform: 'uppercase', marginBottom: 8 }}>NO PREVIEW</div>
@@ -39,6 +56,30 @@ export function PreviewCanvas({ scene, themePreset, fitMode = 'fit' }) {
               </div>
             )
           }
+          {/* Background tint overlay */}
+          {tintColor && (
+            <div style={{
+              position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 50,
+              background: tintColor,
+              opacity: isDark ? 0.18 : 0.32,
+              mixBlendMode: isDark ? 'screen' : 'multiply',
+              borderRadius: 'inherit',
+            }}/>
+          )}
+          {/* Style override badges */}
+          {(tintColor || accentColor) && (
+            <div style={{
+              position: 'absolute', bottom: 36, left: 10, zIndex: 60,
+              display: 'flex', gap: 4, pointerEvents: 'none',
+            }}>
+              {tintColor && (
+                <div style={{ width: 12, height: 12, borderRadius: '50%', background: tintColor, border: '1.5px solid rgba(255,255,255,0.7)', boxShadow: '0 1px 3px rgba(0,0,0,0.3)' }} title={`Background: ${overrides.background}`}/>
+              )}
+              {accentColor && (
+                <div style={{ width: 12, height: 12, borderRadius: '50%', background: accentColor, border: '1.5px solid rgba(255,255,255,0.7)', boxShadow: '0 1px 3px rgba(0,0,0,0.3)' }} title={`Accent: ${accentColor}`}/>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

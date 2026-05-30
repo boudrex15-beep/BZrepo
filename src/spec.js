@@ -158,54 +158,81 @@ export function newScene(type, order) {
     meta: { createdAt: Date.now(), notes: '' },
   };
   if (type === 'cover') {
-    base.content.eyebrow = 'A short check-in';
-    base.content.title = 'How did your week feel?';
-    base.content.body = 'Four quick questions. No wrong answers.';
-    base.layout.variant = 'heroSplit';
+    base.content.title = 'Add your survey title here';
+    base.content.body = 'Optional: add a short description.';
+    base.content.subtitle = 'Begin survey';
   }
   if (type === 'mcq') {
     base.content.eyebrow = 'Pick one';
-    base.content.title = 'Which is closest?';
+    base.content.title = 'Add your question here';
     base.options = [
       { id: 'A', label: 'Option A', sublabel: '' },
       { id: 'B', label: 'Option B', sublabel: '' },
       { id: 'C', label: 'Option C', sublabel: '' },
       { id: 'D', label: 'Option D', sublabel: '' },
     ];
-    base.layout.variant = 'twoColGrid';
     base.validation.required = true;
   }
   if (type === 'yn') {
     base.content.eyebrow = 'Yes or no';
-    base.content.title = 'Did you protect any focus time?';
+    base.content.title = 'Add your yes/no question here';
     base.options = [
-      { id: 'yes', label: 'Yes', sublabel: 'at least once' },
-      { id: 'no',  label: 'No',  sublabel: 'it slipped' },
+      { id: 'yes', label: 'Yes', sublabel: '' },
+      { id: 'no',  label: 'No',  sublabel: '' },
     ];
-    base.layout.variant = 'bigCards';
     base.behavior.autoAdvance = true;
   }
   if (type === 'rating') {
-    base.content.eyebrow = 'Scale of 1 — 10';
-    base.content.title = 'How in-control did this week feel?';
-    base.options = [{ min: 1, max: 10, step: 1, anchors: ['terrible', 'great'] }];
-    base.layout.variant = 'histogramTap';
-    base.liveData.showAggregate = true;
-    base.liveData.showPercentile = true;
+    base.content.eyebrow = 'Rating';
+    base.content.title = 'Add your rating question here';
+    base.options = [{ points: 10, anchors: ['', ''] }];
   }
   if (type === 'text') {
     base.content.eyebrow = 'Open text';
-    base.content.title = 'What would have made it 10% better?';
-    base.content.placeholder = 'Honestly, even just…';
-    base.layout.variant = 'canvas';
-    base.validation.minLength = 4;
+    base.content.title = 'Add your open-ended question here';
+    base.content.placeholder = 'Type your answer here…';
     base.validation.maxLength = 280;
   }
+  if (type === 'ranking') {
+    base.content.eyebrow = 'Drag to rank';
+    base.content.title = 'Rank the following items';
+    base.options = [
+      { id: 'A', label: 'Item A', sublabel: '' },
+      { id: 'B', label: 'Item B', sublabel: '' },
+      { id: 'C', label: 'Item C', sublabel: '' },
+    ];
+    base.validation.required = true;
+  }
+  if (type === 'matrix') {
+    base.content.eyebrow = 'Rate each';
+    base.content.title = 'Rate the following statements';
+    base.options = [
+      { id: 'r1', label: 'Statement 1', row: true },
+      { id: 'r2', label: 'Statement 2', row: true },
+      { id: 'r3', label: 'Statement 3', row: true },
+    ];
+    base.meta.columns = ['Agree', 'Neutral', 'Disagree'];
+    base.validation.required = true;
+  }
+  if (type === 'slider') {
+    base.content.eyebrow = 'Slider';
+    base.content.title = 'Add your slider question here';
+    base.content.subtitle = '';
+    base.content.placeholder = '';
+    base.meta = { ...base.meta, slider: { min: 0, max: 100, step: 1 } };
+  }
+  if (type === 'media') {
+    base.content.eyebrow = 'Pick one';
+    base.content.title = 'Choose an option';
+    base.options = [
+      { id: 'A', label: 'Option A', sublabel: '', url: '' },
+      { id: 'B', label: 'Option B', sublabel: '', url: '' },
+    ];
+    base.validation.required = true;
+  }
   if (type === 'exit') {
-    base.content.eyebrow = "That's a wrap";
-    base.content.title = 'Thanks, truly.';
-    base.content.body = "Here's how your answers compare.";
-    base.layout.variant = 'receipt';
+    base.content.title = 'Thank you!';
+    base.content.body = 'Your responses have been recorded.';
   }
   return base;
 }
@@ -228,12 +255,7 @@ export function newSurvey({ name = 'Untitled survey', themePreset = 'cleanV2' } 
       overrides: { fonts: {}, palette: {}, atmosphere: {}, transitions: {}, audio: {} },
     },
     scenes: [
-      newScene('cover',  0),
-      newScene('mcq',    1),
-      newScene('rating', 2),
-      newScene('yn',     3),
-      newScene('text',   4),
-      newScene('exit',   5),
+      newScene('cover', 0),
     ],
     logic: { rules: [] },
     liveData: { provider: 'mock', endpoint: null, cacheSec: 60 },
